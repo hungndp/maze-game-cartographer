@@ -175,9 +175,15 @@ function drawMazeBoard(app, ctx, run, theme, now) {
     else { ctx.moveTo(ox + x * cell, oy + (y + 1) * cell); ctx.lineTo(ox + (x + 1) * cell, oy + (y + 1) * cell); }
     ctx.stroke();
     ctx.globalAlpha = 1;
-    text(ctx, opened ? 'INKSHIFT: OPENED' : 'INKSHIFT: CLOSED',
-      ox + (x + (d === 1 ? 1 : 0.5)) * cell, oy + (y + (d === 1 ? 0.5 : 1)) * cell - cell * 0.55,
-      15, opened ? '#7dff9a' : '#ff8fab', 'center', SANS, '800');
+    const label = opened ? 'INKSHIFT: OPENED' : 'INKSHIFT: CLOSED';
+    ctx.font = `800 15px ${SANS}`;
+    const halfLabel = ctx.measureText(label).width / 2 + 8;
+    const labelX = Math.min(Math.max(ox + (x + (d === 1 ? 1 : 0.5)) * cell, ox + halfLabel), ox + cell * m.w - halfLabel);
+    const labelY = Math.max(oy + 16, oy + (y + (d === 1 ? 0.5 : 1)) * cell - cell * 0.55);
+    ctx.fillStyle = 'rgba(8,10,20,0.78)';
+    rr(ctx, labelX - halfLabel, labelY - 13, halfLabel * 2, 24, 6);
+    ctx.fill();
+    text(ctx, label, labelX, labelY, 15, opened ? '#7dff9a' : '#ff8fab', 'center', SANS, '800');
   }
   drawActors(ctx, run, theme, cell, ox, oy, now);
   // Darkness: a lantern pool of light; the exit still beacons faintly through it.
@@ -233,6 +239,11 @@ function drawActors(ctx, run, theme, cell, ox, oy, now) {
   lanternGlow.addColorStop(1, 'rgba(255,196,107,0)');
   ctx.fillStyle = lanternGlow;
   ctx.beginPath(); ctx.arc(px, py, cell * 1.15, 0, Math.PI * 2); ctx.fill();
+  // Unmistakable player ring + tag, matching the chasers' name tags.
+  ctx.strokeStyle = '#ffd166';
+  ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(px, py + bob, cell * 0.46, 0, Math.PI * 2); ctx.stroke();
+  text(ctx, 'YOU', px, py + cell * 0.46 + 12, 10, '#ffd166', 'center', SANS, '800');
   ctx.fillStyle = run.invuln > 0 && Math.floor(now / 120) % 2 ? '#9be7ff' : '#12808a';
   ctx.beginPath(); ctx.arc(px, py + bob, cell * 0.34, 0, Math.PI * 2); ctx.fill();
   ctx.strokeStyle = '#083a40';

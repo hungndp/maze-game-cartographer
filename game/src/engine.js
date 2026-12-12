@@ -241,7 +241,7 @@ function finishRun(state) {
   state.won = true;
   const dist = corridorDistances(state.maze, state.player);
   state.closeCall = state.chasers.some((c) => dist[c.cell] === 1);
-  state.winStars = 1 + (state.steps <= state.maze.par * 1.2 ? 1 : 0) + (state.starsGot >= 3 ? 1 : 0);
+  state.winStars = 1 + (state.steps <= state.maze.par ? 1 : 0) + (state.starsGot >= 3 ? 1 : 0);
   state.score = state.coins * 10 + state.starsGot * 50
     + Math.max(0, Math.round((state.maze.par * 2 - runTime(state)) * 2));
   state.events.push({ type: 'win', stars: state.winStars });
