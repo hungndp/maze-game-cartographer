@@ -1,4 +1,4 @@
-// Content tables: 6 themed worlds, 24 named mazes, 12 achievements, the mechanic legend.
+// Content tables: 7 themed worlds, 28 named mazes, 16 achievements, the mechanic legend.
 // Level flags name the mechanics a maze is built with; maze.js places them, engine.js runs them.
 
 export const WORLDS = [
@@ -20,9 +20,13 @@ export const WORLDS = [
   { id: 'starfall', name: 'Starfall Reaches', tag: 'Everything you learned, at once, in the dark.',
     sky: '#0d0a24', floor: '#26204d', floorAlt: '#2c2560', wall: '#100c2a', wallTop: '#6a5acd',
     ink: '#efeaff', accent: '#ff9de2', exit: '#ffe066', dark: true },
+  { id: 'gale', name: 'The Gale Spires', tag: 'Dawn again — and the wind has opinions.',
+    sky: '#0e2a33', floor: '#2b5a63', floorAlt: '#326670', wall: '#0a1f26', wallTop: '#7fd1c0',
+    ink: '#e6fff8', accent: '#ffe29a', exit: '#ff7a59', dark: false },
 ];
 
-// mech flags: key, portal, switch, ice, oneway, dark(lantern), trap, breakable, torch, shrine
+// mech flags: key, portal, switch, ice, oneway, dark(lantern), trap, breakable, torch, shrine,
+// gust (vent shoves you one cell in its arrow direction, whatever way you arrived)
 // chasers: patroller (waypoint loop) · hunter (BFS chase in range) · ambusher (cuts to the exit road)
 const L = (name, w, h, mech, chasers, braid) => ({ name, w, h, mech, chasers, braid });
 
@@ -57,6 +61,11 @@ export const LEVELS = [
   L('Night of One-Ways',    21, 13, ['dark', 'torch', 'oneway', 'portal'], ['ambusher', 'patroller'], 0.12),
   L('The Cartographer\'s Test', 21, 15, ['dark', 'torch', 'key', 'switch', 'breakable'], ['hunter', 'ambusher'], 0.10),
   L('Where Maps End',       23, 15, ['dark', 'torch', 'key', 'portal', 'ice', 'trap', 'shrine'], ['hunter', 'ambusher', 'patroller'], 0.12),
+  // The Gale Spires — gust vents shove you off your chosen road
+  L('First Gust',           19, 13, ['gust', 'oneway'],              ['patroller'], 0.14),
+  L('Crosswind Vault',      21, 13, ['gust', 'key', 'switch'],        ['hunter', 'patroller'], 0.12),
+  L('Vents and Voids',      21, 15, ['gust', 'portal', 'trap', 'breakable'], ['ambusher', 'hunter'], 0.12),
+  L('Where the Wind Maps',  23, 15, ['gust', 'key', 'switch', 'portal', 'shrine', 'trap'], ['hunter', 'ambusher', 'patroller'], 0.12),
 ];
 
 export const worldOfLevel = (i) => WORLDS[Math.floor(i / 4)];
@@ -75,6 +84,10 @@ export const ACHIEVEMENTS = [
   { id: 'daily',        name: 'Daily Ink',        how: 'Finish the daily seed' },
   { id: 'full-map',     name: 'No Blank Corners', how: 'Ink 90% of a maze map' },
   { id: 'close-call',   name: 'Close Call',       how: 'Finish with a chaser beside you' },
+  { id: 'gale-rider',   name: 'Gale Rider',       how: 'Ride 10 gust vents' },
+  { id: 'ghost',        name: 'Ghost Cartographer', how: 'Finish a chased maze never caught' },
+  { id: 'seven-worlds', name: 'Seven Worlds Inked', how: 'Finish a maze in every world' },
+  { id: 'full-atlas',   name: 'Full Atlas',       how: 'Earn 42 stars across the atlas' },
 ];
 
 export const LEGEND = [
@@ -90,10 +103,11 @@ export const LEGEND = [
   ['▦', 'cracked wall: bump twice to break'],
   ['♨', 'torch: refills lantern oil'],
   ['✦', 'shrine: your new respawn point'],
+  ['≋➜', 'gust vent: shoves you one cell by its arrow'],
 ];
 
 export const MODES = [
-  { id: 'campaign', name: 'Campaign', blurb: '24 named mazes, 6 worlds, stars saved' },
+  { id: 'campaign', name: 'Campaign', blurb: '28 named mazes, 7 worlds, stars saved' },
   { id: 'trial',    name: 'Timed Trial', blurb: 'Same mazes, a countdown on your neck' },
   { id: 'endless',  name: 'Endless / Daily', blurb: 'Seeded floors that grow meaner' },
 ];

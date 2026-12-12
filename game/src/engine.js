@@ -16,7 +16,7 @@ export function createRun(cfg, seedText, mode = 'campaign', levelIndex = -1, flo
     disp: { x: cellX(maze, maze.start), y: cellY(maze, maze.start) }, dispQueue: [],
     keys: new Set(), opened: new Set(), gatesOpen: false,
     steps: 0, elapsed: 0, penalty: 0, coins: 0, starsGot: 0, trapsHit: 0, catches: 0,
-    doorsOpened: 0, portalsUsed: 0, shifts: 0, sinceShift: 0, shiftedEdge: null, shiftFlash: 0,
+    doorsOpened: 0, portalsUsed: 0, gustsRidden: 0, shifts: 0, sinceShift: 0, shiftedEdge: null, shiftFlash: 0,
     oil: dark ? 80 : 100, invuln: 0, won: false, failed: false, winStars: 0, score: 0,
     explored: new Set(), events: [], message: '', messageUntil: 0, closeCall: false,
     timeLimit: mode === 'trial' ? Math.max(45, Math.round(maze.par * 2.4)) : 0,
@@ -121,6 +121,9 @@ function collectTrail(state, trail, fromCell) {
       state.respawn = cell; state.events.push({ type: 'shrine' }); say(state, 'Shrine lit — you will wake here if caught.');
     } else if (t.kind === 'portal' && cell !== trail[trail.length - 1]) {
       state.portalsUsed++; state.events.push({ type: 'portal' });
+    } else if (t.kind === 'gust') {
+      state.gustsRidden++; state.events.push({ type: 'gust' });
+      if (state.gustsRidden === 1) say(state, 'Gust vent! It shoves you one cell by its arrow — plan the landing.');
     }
   }
   const landed = m.tiles.get(state.player);

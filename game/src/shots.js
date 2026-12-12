@@ -45,9 +45,9 @@ export function stageShot(app, name) {
   if (name === 'select') {
     app.screen = 'select';
     app.mode = 'campaign';
-    app.progress.stars = LEVELS.map((_, i) => (i < 9 ? 3 - (i % 3) : i < 13 ? 1 : 0));
-    app.progress.unlocked = 14;
-    app.progress.achievements = ['first-exit', 'three-stars', 'keymaster', 'ink-survivor', 'full-map'];
+    app.progress.stars = LEVELS.map((_, i) => (i < 12 ? 3 - (i % 3) : i < 22 ? 1 + (i % 2) : i < 25 ? 1 : 0));
+    app.progress.unlocked = 26;
+    app.progress.achievements = ['first-exit', 'three-stars', 'keymaster', 'ink-survivor', 'full-map', 'gale-rider', 'ghost'];
     app.run = createRun(LEVELS[7], levelSeed(7), 'campaign', 7);
     app.theme = app.themeFor(7);
     return;

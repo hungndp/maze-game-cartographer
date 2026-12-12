@@ -56,6 +56,17 @@ export function stepTarget(m, i, d, ctx, trail) {
     cur = nxt;
     if (trail) trail.push(cur);
   }
+  // Gust vents: landing on one shoves you one cell in the vent's own arrow direction,
+  // whatever way you arrived — a fixed push, unlike ice's slide. Vents can chain.
+  let gustGuard = 0;
+  while (m.tiles.get(cur)?.kind === 'gust' && gustGuard++ < 8) {
+    const gd = m.tiles.get(cur).dir;
+    if (wallBetween(m, cur, gd)) break;
+    const nxt = cur + DIRS[gd].dy * m.w + DIRS[gd].dx;
+    if (!enterable(m, nxt, ctx)) break;
+    cur = nxt;
+    if (trail) trail.push(cur);
+  }
   const landed = m.tiles.get(cur);
   if (landed && landed.kind === 'portal') {
     cur = landed.to;
@@ -248,6 +259,16 @@ function placeMechanics(m, cfg, rng) {
       if (open.length) m.tiles.set(i, { kind: 'oneway', dir: rng.pick(open) });
     }
   }
+  if (mech.has('gust')) {
+    // Vents sit on through-roads with a clear shove target, so the push always lands
+    // somewhere real — the state BFS prices every shove into par and solvability.
+    for (let k = 0; k < 5; k++) {
+      const i = take(false);
+      if (i < 0) break;
+      const open = [0, 1, 2, 3].filter((d) => !wallBetween(m, i, d));
+      if (open.length >= 2) m.tiles.set(i, { kind: 'gust', dir: rng.pick(open) });
+    }
+  }
   if (mech.has('trap')) for (let k = 0; k < 3; k++) put(take(false), { kind: 'trap' });
   if (mech.has('torch')) for (let k = 0; k < 4; k++) put(take(false), { kind: 'torch' });
   if (mech.has('shrine')) put(take(true), { kind: 'shrine' });
@@ -330,6 +351,7 @@ export function endlessConfig(floor) {
   if (floor >= 3) mech.push('portal', 'switch');
   if (floor >= 4) mech.push('ice', 'oneway');
   if (floor >= 5) mech.push('dark', 'torch', 'breakable');
+  if (floor >= 6) mech.push('gust');
   if (floor >= 7) mech.push('shrine');
   const chasers = floor >= 6 ? ['hunter', 'ambusher', 'patroller']
     : floor >= 4 ? ['hunter', 'patroller'] : floor >= 2 ? ['patroller'] : [];

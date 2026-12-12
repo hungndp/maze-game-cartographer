@@ -19,14 +19,16 @@ const SAVE_KEY = 'inkshift-cartographer-v1';
 function loadSave() {
   const fresh = {
     stars: LEVELS.map(() => 0), unlocked: 1, achievements: [], bestFloor: 0,
-    totals: { doors: 0, portals: 0, coins: 0 },
+    totals: { doors: 0, portals: 0, coins: 0, gusts: 0 },
     settings: { sound: true, music: true, speed: 'normal', shake: true },
   };
   try {
     const raw = localStorage.getItem(SAVE_KEY);
     if (!raw) return fresh;
     const saved = JSON.parse(raw);
-    return { ...fresh, ...saved, totals: { ...fresh.totals, ...saved.totals },
+    // Pad stars when new worlds ship, so old saves keep their atlas and gain the new pages.
+    const stars = LEVELS.map((_, i) => (saved.stars && saved.stars[i]) || 0);
+    return { ...fresh, ...saved, stars, totals: { ...fresh.totals, ...saved.totals },
              settings: { ...fresh.settings, ...saved.settings } };
   } catch { return fresh; }
 }
@@ -89,12 +91,17 @@ function onWin() {
   if (run.trapsHit === 0) unlock('untouched');
   if (run.mode === 'trial') unlock('trial-win');
   if (run.closeCall) unlock('close-call');
+  if (run.chasers.length && run.catches === 0) unlock('ghost');
   if (String(run.seedText).startsWith('daily-')) unlock('daily');
   if (run.levelIndex >= 0) {
     if (run.winStars > (app.progress.stars[run.levelIndex] || 0)) {
       app.progress.stars[run.levelIndex] = run.winStars;
     }
     app.progress.unlocked = Math.max(app.progress.unlocked, run.levelIndex + 2);
+    const worldsInked = WORLDS.every((_, wi) =>
+      [0, 1, 2, 3].some((k) => (app.progress.stars[wi * 4 + k] || 0) > 0));
+    if (worldsInked) unlock('seven-worlds');
+    if (app.progress.stars.reduce((a, b) => a + b, 0) >= 42) unlock('full-atlas');
   }
   save();
 }
@@ -106,6 +113,7 @@ function processEvents() {
     if (ev.type === 'door' && ++app.progress.totals.doors >= 10) unlock('keymaster');
     if (ev.type === 'portal' && ++app.progress.totals.portals >= 10) unlock('portal-hopper');
     if (ev.type === 'coin' && ++app.progress.totals.coins >= 100) unlock('coin-purse');
+    if (ev.type === 'gust' && ++app.progress.totals.gusts >= 10) unlock('gale-rider');
     if (ev.type === 'inkshift' && run.shifts >= 5) unlock('ink-survivor');
     if ((ev.type === 'trap' || ev.type === 'caught' || ev.type === 'inkshift') && app.settings.shake) {
       app.shakeUntil = performance.now() + 260;

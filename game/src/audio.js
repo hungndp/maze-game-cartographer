@@ -60,6 +60,7 @@ export function playEvent(ev) {
     case 'door': noiseBurst(0.35, 0.2, 500); tone(196, 0.3, 'triangle', 0.16, 147); break;
     case 'switch': tone(440, 0.08, 'square', 0.1); tone(330, 0.14, 'square', 0.1, null, 0.08); break;
     case 'portal': tone(392, 0.28, 'sine', 0.18, 1318); break;
+    case 'gust': noiseBurst(0.3, 0.16, 2600); tone(523, 0.22, 'sine', 0.1, 1046); break;
     case 'torch': noiseBurst(0.25, 0.12, 1800); tone(659, 0.2, 'sine', 0.12); break;
     case 'shrine': [523, 659, 784].forEach((f, i) => tone(f, 0.3, 'sine', 0.12, null, i * 0.1)); break;
     case 'trap': tone(880, 0.2, 'sawtooth', 0.14, 220); noiseBurst(0.15, 0.16, 900); break;

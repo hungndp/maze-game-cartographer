@@ -49,6 +49,7 @@ const TILE_STYLE = {
   coin: ['#ffd75e', '●'], star: ['#ffe066', '★'], key: ['#ffcf5e', '⚿'],
   portal: ['#c792ff', '◎'], switch: ['#7be0c3', '⬢'], ice: ['#bfeaff', '❄'],
   trap: ['#ff6b6b', '✸'], torch: ['#ffb347', '♨'], shrine: ['#a7f3d0', '✦'],
+  gust: ['#7fe8d8', '≋'],
 };
 
 /** Board geometry for a maze: cell size and origin, shared by drawing and mouse clicks. */
@@ -121,6 +122,13 @@ function drawMazeBoard(app, ctx, run, theme, now) {
     const cy = oy + (cellY(m, i) + 0.55) * cell;
     if (t.kind === 'oneway') {
       text(ctx, DIRS[t.dir].arrow, cx, cy, cell * 0.62, '#ffd166', 'center', SANS, '800');
+    } else if (t.kind === 'gust') {
+      // A vent: teal ring, wind mark, and the arrow it will shove you along.
+      ctx.strokeStyle = 'rgba(127,232,216,0.75)';
+      ctx.lineWidth = Math.max(2, cell * 0.07);
+      ctx.beginPath(); ctx.arc(cx, cy - cell * 0.05, cell * 0.4, 0, Math.PI * 2); ctx.stroke();
+      text(ctx, '≋', cx, cy - cell * 0.22, cell * 0.44, '#7fe8d8', 'center', SANS, '800');
+      text(ctx, DIRS[t.dir].arrow, cx, cy + cell * 0.24, cell * 0.5, '#d8fff6', 'center', SANS, '800');
     } else if (TILE_STYLE[t.kind]) {
       const [color, glyph] = TILE_STYLE[t.kind];
       const bob = t.kind === 'star' || t.kind === 'coin' ? Math.sin(now / 350 + i) * cell * 0.04 : 0;
@@ -356,6 +364,11 @@ function drawSidePanel(app, ctx, run, theme) {
     text(ctx, `${Math.round(run.oil)}`, x + w - 24, panelY + 8, 13, '#ffc46b', 'right', SANS, '800');
     panelY += 30;
   }
+  // Gust vents in the Gale Spires (and deep endless): state + rides, always readable.
+  if ((run.cfg.mech || []).includes('gust')) {
+    text(ctx, `≋ GUST VENTS shove you one cell · ridden ${run.gustsRidden}`, cx, panelY + 8, 13.5, '#7fe8d8', 'center', SANS, '800');
+    panelY += 26;
+  }
   text(ctx, `INKED MAP — fills as you go (${mapPercent(run)}%)`, cx, panelY + 10, 14, theme.accent, 'center', SANS, '800');
   drawMinimap(ctx, run, theme, x + 18, panelY + 24, w - 36, 196);
   const legendY = panelY + 236;
@@ -429,7 +442,7 @@ export function drawHelp(app, ctx) {
     'corridor or closing one you inked. It never traps you; your live map is truth.',
     'Arrows / WASD move (hold to keep walking). Click any corridor to walk there.',
     'Keys open their colour door · portals pair up · switches toggle gates.',
-    'Ice slides you · one-way tiles only let you leave by the arrow.',
+    'Ice slides you · one-ways only let you leave by the arrow · gust vents shove you.',
     'Traps cost +5s · cracked walls break after two bumps · shrines are respawns.',
     'In dark worlds your lantern oil drains per step; torches refill it.',
     'Patrollers loop, hunters chase by shortest path, ambushers cut to your road.',
@@ -438,7 +451,7 @@ export function drawHelp(app, ctx) {
   lines.forEach((line, i) => text(ctx, line, 640, 196 + i * 30, 17.5, '#f5efe0', 'center', SANS, i === 2 || i === 3 ? '800' : '500'));
   LEGEND.forEach(([glyph, what], i) => {
     const col = i % 2, row = Math.floor(i / 2);
-    text(ctx, `${glyph}  ${what}`, 360 + col * 330, 548 + row * 26, 14.5, 'rgba(245,239,224,0.85)', 'left');
+    text(ctx, `${glyph}  ${what}`, 360 + col * 330, 530 + row * 19, 13.5, 'rgba(245,239,224,0.85)', 'left');
   });
   button(app, ctx, 540, 716 - 64, 200, 46, 'Back to the maze', 'close-overlay', { primary: true });
 }
@@ -513,9 +526,9 @@ export function drawTitle(app, ctx, now) {
   text(ctx, 'INKSHIFT', 640, 150, 84, '#ffe9b0', 'center', SERIF, '700');
   text(ctx, 'C A R T O G R A P H E R', 640, 222, 40, '#ffd75e', 'center', SERIF, '700');
   text(ctx, 'Every 20 steps, the maze redraws one wall. Your inked map is the only truth.', 640, 272, 21, '#fff8e7', 'center', SANS, '700');
-  text(ctx, '24 named mazes · 6 worlds · 11 mechanics · 3 modes · 12 achievements', 640, 308, 17, app.theme.accent, 'center', SANS, '800');
+  text(ctx, '28 named mazes · 7 worlds · 12 mechanics · 3 modes · 16 achievements', 640, 308, 17, app.theme.accent, 'center', SANS, '800');
   const totalStars = app.progress.stars.reduce((a, b) => a + b, 0);
-  button(app, ctx, 440, 348, 400, 58, `▶ Campaign — ${totalStars}/72 stars`, 'mode-campaign', { primary: true, size: 21 });
+  button(app, ctx, 440, 348, 400, 58, `▶ Campaign — ${totalStars}/${LEVELS.length * 3} stars`, 'mode-campaign', { primary: true, size: 21 });
   button(app, ctx, 440, 420, 400, 54, '⏱ Timed Trial', 'mode-trial', { size: 19 });
   button(app, ctx, 440, 488, 400, 54, '∞ Endless / Daily seed', 'mode-endless', { size: 19 });
   button(app, ctx, 440, 556, 400, 48, 'How to play (H)', 'help', { size: 17 });
@@ -523,7 +536,7 @@ export function drawTitle(app, ctx, now) {
   text(ctx, `Achievements ${app.progress.achievements.length}/${ACHIEVEMENTS.length} · best endless floor ${app.progress.bestFloor}`, 640, 678, 15, 'rgba(255,248,231,0.75)', 'center');
 }
 
-const MECH_ICON = { key: '⚿', portal: '◎', switch: '⬢', ice: '❄', oneway: '➜', dark: '♨', trap: '✸', breakable: '▦', torch: '♨', shrine: '✦' };
+const MECH_ICON = { key: '⚿', portal: '◎', switch: '⬢', ice: '❄', oneway: '➜', dark: '♨', trap: '✸', breakable: '▦', torch: '♨', shrine: '✦', gust: '≋' };
 
 export function drawSelect(app, ctx) {
   const grad = ctx.createLinearGradient(0, 0, 0, VIEW_H);
@@ -532,7 +545,7 @@ export function drawSelect(app, ctx) {
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, VIEW_W, VIEW_H);
   text(ctx, 'The Cartographer\'s Atlas', 40, 44, 34, '#ffe9b0', 'left', SERIF, '700');
-  text(ctx, '24 mazes across 6 worlds — pick a page. Stars: finish · beat par · find all 3 ★.', 40, 80, 16, 'rgba(255,248,231,0.8)', 'left');
+  text(ctx, '28 mazes across 7 worlds — pick a page. Stars: finish · beat par · find all 3 ★.', 40, 80, 16, 'rgba(255,248,231,0.8)', 'left');
   MODES.forEach((mode, i) => {
     const active = app.mode === mode.id;
     button(app, ctx, 760 + i * 164, 24, 156, 44, mode.name, `tab-${mode.id}`,
@@ -545,33 +558,33 @@ export function drawSelect(app, ctx) {
     text(ctx, `Best endless floor reached: ${app.progress.bestFloor}`, 640, 404, 17, app.theme.accent, 'center', SANS, '800');
   } else {
     WORLDS.forEach((world, wi) => {
-      const y = 112 + wi * 96;
+      const y = 106 + wi * 82;
       ctx.fillStyle = world.sky;
-      rr(ctx, 32, y, 1216, 86, 12);
+      rr(ctx, 32, y, 1216, 74, 12);
       ctx.fill();
       ctx.strokeStyle = world.wallTop;
       ctx.lineWidth = 1.5;
       ctx.stroke();
-      text(ctx, `${wi + 1}. ${world.name}`, 52, y + 28, 20, world.ink, 'left', SERIF, '700');
-      text(ctx, world.tag, 52, y + 56, 13.5, world.accent, 'left');
+      text(ctx, `${wi + 1}. ${world.name}`, 52, y + 25, 19, world.ink, 'left', SERIF, '700');
+      text(ctx, world.tag, 52, y + 50, 13, world.accent, 'left');
       for (let k = 0; k < 4; k++) {
         const li = wi * 4 + k;
         const level = LEVELS[li];
         const unlocked = li === 0 || app.progress.stars[li - 1] > 0 || app.progress.unlocked > li;
         const x = 430 + k * 204;
-        const hover = app.mouse.x >= x && app.mouse.x <= x + 192 && app.mouse.y >= y + 10 && app.mouse.y <= y + 76;
+        const hover = app.mouse.x >= x && app.mouse.x <= x + 192 && app.mouse.y >= y + 8 && app.mouse.y <= y + 66;
         ctx.fillStyle = hover && unlocked ? 'rgba(255,255,255,0.20)' : 'rgba(0,0,0,0.35)';
-        rr(ctx, x, y + 10, 192, 66, 10);
+        rr(ctx, x, y + 8, 192, 58, 10);
         ctx.fill();
         ctx.strokeStyle = unlocked ? world.accent : 'rgba(255,255,255,0.2)';
         ctx.stroke();
-        text(ctx, unlocked ? level.name : '🔒 sealed page', x + 96, y + 30, 15.5, unlocked ? '#fff8e7' : 'rgba(255,255,255,0.45)', 'center', SANS, '700');
+        text(ctx, unlocked ? level.name : '🔒 sealed page', x + 96, y + 27, 15.5, unlocked ? '#fff8e7' : 'rgba(255,255,255,0.45)', 'center', SANS, '700');
         const stars = app.progress.stars[li] || 0;
         const icons = [...new Set(level.mech.map((m) => MECH_ICON[m]))].join(' ');
         const chasers = level.chasers.length ? ` · ${level.chasers.length} chaser${level.chasers.length > 1 ? 's' : ''}` : '';
         text(ctx, unlocked ? `${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}  ${icons}${chasers}` : 'finish the page before',
-          x + 96, y + 56, 13.5, stars ? '#ffe066' : 'rgba(255,248,231,0.65)', 'center');
-        if (unlocked) app.buttons.push({ x, y: y + 10, w: 192, h: 66, id: `level-${li}` });
+          x + 96, y + 49, icons.split(' ').length >= 5 ? 11.5 : 13.5, stars ? '#ffe066' : 'rgba(255,248,231,0.65)', 'center');
+        if (unlocked) app.buttons.push({ x, y: y + 8, w: 192, h: 58, id: `level-${li}` });
       }
     });
   }
